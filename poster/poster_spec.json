@@ -1,0 +1,78 @@
+{
+  "institution": "RV College of Engineering, Bengaluru - 560059.",
+  "title": "CacheLens: Cache-Aware Image Processing & Benchmark Suite in x86-64 Assembly",
+  "authors": [
+    "Thejas K S",
+    "Ujwal Ballal",
+    "U Rohan H Shenoy",
+    "Mentor: Prof. Nagendra N N (Dept. of ETE)"
+  ],
+  "usns": [
+    "1RZ25CS189",
+    "1RZ25CS193",
+    "1RZ25CS192"
+  ],
+  "motto": "Go, change the world",
+  "theme": "Systems & Computer Architecture",
+  "logo_path": "/home/rohan/Documents/ADLD PBL/poster/assets/rvce_logo.png",
+  "introduction": "High-level C image filters appear as simple nested loops, yet execution speed depends heavily on memory access order, cache locality, and vectorization. CacheLens is an interactive x86-64 assembly and C/GTK3 benchmark suite implementing Grayscale, Sobel 3×3 Edge Detection, and Box Blur 3×3 in naive scalar, cache-tiled AVX2 SIMD, and GCC -O3 C variants. Pinned to an Intel Core Ultra 9 285H P-core (CPU 2), it exposes how L1d (48 KiB), L2 (3 MiB), and L3 (24 MiB) boundaries govern real-world throughput.",
+  "problem_definition": "Column-major traversal of 32-bit RGBA images strides across full scanlines (up to 30.7 KiB/step at 8K), evicting 64-byte cache lines before spatial reuse and starving execution units of data. Naive scalar kernels also underutilize 256-bit AVX2 registers and instruction-level parallelism (ILP), causing up to 92.9 cycles/pixel at 8K resolution.",
+  "objectives": [
+    "Implement bit-exact Grayscale, Sobel 3×3, and Box Blur 3×3 kernels in hand-written x86-64 NASM assembly (naive scalar vs. 64×64 cache-tiled, 4× unrolled AVX2).",
+    "Isolate memory-hierarchy effects from SIMD/ILP gains by sweeping working sets from 32 KiB (L1d) to 253 MiB (DRAM) on P-core CPU 2.",
+    "Measure exact cycle counts (LFENCE; RDTSC / RDTSCP) and hardware PMU L1D/LLC misses via Linux perf_event_open.",
+    "Provide a GTK3 GUI and CLI verification harness validating 0-LSB discrepancy against a GCC -O3 C oracle."
+  ],
+  "methodology_image": "/home/rohan/Documents/ADLD PBL/poster/assets/methodology_poster.png",
+  "tools_used": [
+    "NASM (ELF64) & GCC 14 (-O3 -mavx2) following System V AMD64 ABI",
+    "C11 & GTK3 GUI + stb_image / stb_image_write (64-byte aligned RGBA)",
+    "Hardware Telemetry: RDTSC/RDTSCP + Linux perf_event_open (L1D & LLC PMU)",
+    "P-Core CPU Pinning (sched_setaffinity / taskset -c 2) on Core Ultra 9 285H",
+    "Python 3 & Matplotlib for automated sweep plotting & Valgrind Cachegrind"
+  ],
+  "result_plots": [
+    "/home/rohan/Documents/ADLD PBL/poster/assets/results_plots_combined.png"
+  ],
+  "results_table": {
+    "headers": ["Filter", "Res (Tier)", "Naive", "GCC -O3", "AVX2", "Gain"],
+    "rows": [
+      ["Gray", "64² (L1d)", "5.68", "1.70", "0.58", "9.72×"],
+      ["Gray", "512² (L2)", "1.93", "0.81", "0.29", "6.71×"],
+      ["Gray", "8K (DRAM)", "2.28", "1.33", "1.20", "1.90×"],
+      ["Sobel", "64² (L1d)", "35.93", "35.92", "5.08", "7.07×"],
+      ["Sobel", "512² (L2)", "18.21", "16.97", "0.98", "18.66×"],
+      ["Sobel", "1080p (L3)", "25.07", "16.92", "1.27", "19.68×"],
+      ["Sobel", "8K (DRAM)", "92.88", "16.96", "2.79", "33.27×"],
+      ["Blur", "512² (L2)", "16.05", "8.90", "1.00", "16.05×"],
+      ["Blur", "4K (DRAM)", "66.73", "9.05", "2.49", "26.79×"],
+      ["Blur", "8K (DRAM)", "88.74", "19.88", "2.76", "32.09×"]
+    ]
+  },
+  "secondary_table": {
+    "headers": ["Cache Tier", "Size", "Test Fit"],
+    "rows": [
+      ["L1d (P-Core)", "48 KiB", "64² (32 KiB)"],
+      ["L2 (P-Core)", "3 MiB", "512² (2 MiB)"],
+      ["L3 (Shared)", "24 MiB", "1080p (15.8M)"],
+      ["DRAM Spill", ">24 MiB", "4K/8K (253M)"]
+    ]
+  },
+  "secondary_image": "/home/rohan/Documents/ADLD PBL/poster/assets/miss_rate_summary.png",
+  "conclusions": [
+    "64×64 cache tiling + 4× unrolled AVX2 achieves 33.27× speed-up on 8K Sobel (92.88 → 2.79 cyc/px) and 32.09× on 8K Box Blur (88.74 → 2.76 cyc/px).",
+    "On streaming Grayscale, SIMD + ILP delivers 9.72× at L1d and 6.71× at L2 before DRAM bandwidth caps 8K gain at 1.90×.",
+    "Hand-tuned AVX2 assembly outperforms GCC -O3 by 6.08× on 8K Sobel and 7.20× on 8K Box Blur while remaining bit-exact."
+  ],
+  "outcomes": [
+    "Complete open-source x86-64 NASM + C11/GTK3 benchmark suite (CacheLens) with automated make verify, make bench, and make disasm targets.",
+    "Reproducible hardware telemetry dataset across L1d, L2, L3, and DRAM tiers on Intel Arrow Lake-H (Core Ultra 9 285H).",
+    "Educational visualization tool demonstrating System V ABI, cache-line alignment, separable filtering, and SIMD/ILP tradeoffs."
+  ],
+  "references": [
+    "Intel Corporation, Intel 64 and IA-32 Architectures Optimization Reference Manual, 2024.",
+    "System V Application Binary Interface, AMD64 Architecture Processor Supplement, v1.0.",
+    "U. Drepper, 'What Every Programmer Should Know About Memory,' Red Hat Inc., 2007.",
+    "Linux Kernel perf_event_open(2) & NASM x86-64 Assembler Documentation."
+  ]
+}
